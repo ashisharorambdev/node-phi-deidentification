@@ -1,0 +1,83 @@
+{
+  "redactByKey": {
+    "name": "[REDACTED_NAME]",
+    "firstname": "[REDACTED_NAME]",
+    "lastname": "[REDACTED_NAME]",
+    "fullname": "[REDACTED_NAME]",
+    "dob": "[REDACTED_DOB]",
+    "dateofbirth": "[REDACTED_DOB]",
+    "address": "[REDACTED_ADDRESS]",
+    "street": "[REDACTED_ADDRESS]",
+    "city": "[REDACTED_LOCATION]",
+    "state": "[REDACTED_LOCATION]",
+    "zipcode": "[REDACTED_LOCATION]",
+    "zip": "[REDACTED_LOCATION]",
+    "ssn": "[REDACTED_SSN]",
+    "mrn": "[REDACTED_MRN]",
+    "medicalrecordnumber": "[REDACTED_MRN]",
+    "accountnumber": "[REDACTED_ACCOUNT]",
+    "patientid": "[REDACTED_PATIENT_ID]"
+  },
+  "stringPatterns": [
+    {
+      "name": "name-labeled",
+      "pattern": "\\b(?:Name|Patient\\s*Name)\\s*[:#-]?\\s*[A-Z][a-z]+(?:\\s+[A-Z][a-z]+){0,2}\\b",
+      "flags": "g",
+      "replaceWith": "[NAME]"
+    },
+    {
+      "name": "patient-prefix-name",
+      "pattern": "\\bPatient\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+){0,2}\\b",
+      "flags": "g",
+      "replaceWith": "Patient [NAME]"
+    },
+    {
+      "name": "email",
+      "pattern": "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b",
+      "flags": "gi",
+      "replaceWith": "[EMAIL]"
+    },
+    {
+      "name": "phone",
+      "pattern": "(?:\\+1[-.\\s]?)?(?:\\(\\d{3}\\)|\\d{3})[-.\\s]?\\d{3}[-.\\s]?\\d{4}\\b",
+      "flags": "g",
+      "replaceWith": "[PHONE]"
+    },
+    {
+      "name": "ssn",
+      "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b",
+      "flags": "g",
+      "replaceWith": "[SSN]"
+    },
+    {
+      "name": "ipv4",
+      "pattern": "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b",
+      "flags": "g",
+      "replaceWith": "[IP]"
+    },
+    {
+      "name": "date-mmddyyyy",
+      "pattern": "\\b(?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\\d|3[01])[/-](?:19|20)?\\d{2}\\b",
+      "flags": "g",
+      "replaceWith": "[DATE]"
+    },
+    {
+      "name": "date-yyyymmdd",
+      "pattern": "\\b(?:19|20)\\d{2}[/-](?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\\d|3[01])\\b",
+      "flags": "g",
+      "replaceWith": "[DATE]"
+    },
+    {
+      "name": "mrn-labeled",
+      "pattern": "\\b(?:MRN|Medical\\s*Record\\s*Number)\\s*[:#-]?\\s*[A-Z0-9-]{4,}\\b",
+      "flags": "gi",
+      "replaceWith": "[MRN]"
+    },
+    {
+      "name": "account-labeled",
+      "pattern": "\\b(?:Account\\s*Number|Acct\\s*#?)\\s*[:#-]?\\s*[A-Z0-9-]{4,}\\b",
+      "flags": "gi",
+      "replaceWith": "[ACCOUNT]"
+    }
+  ]
+}

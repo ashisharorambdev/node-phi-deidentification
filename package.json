@@ -1,0 +1,22 @@
+{
+  "name": "node-phi-deidentification",
+  "version": "1.0.0",
+  "description": "Node.js API to de-identify PHI data and store records in CSV.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "nodejs",
+    "phi",
+    "de-identification",
+    "api",
+    "csv"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "zod": "^4.3.6"
+  }
+}
