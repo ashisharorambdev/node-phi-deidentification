@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PHI De-identification API Tester</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1d27;
+      border-bottom: 1px solid #2d3148;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 18px; font-weight: 600; color: #a78bfa; }
+    header span { font-size: 13px; color: #64748b; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      height: calc(100vh - 57px);
+    }
+
+    nav {
+      background: #13151f;
+      border-right: 1px solid #2d3148;
+      padding: 16px 0;
+      overflow-y: auto;
+    }
+
+    .nav-section { padding: 8px 16px 4px; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em; color: #475569; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 16px; font-size: 13px; cursor: pointer;
+      border-left: 3px solid transparent; color: #94a3b8;
+      transition: all .15s;
+    }
+
+    .nav-item:hover { background: #1e2130; color: #e2e8f0; }
+    .nav-item.active { background: #1e2130; border-left-color: #7c3aed; color: #c4b5fd; }
+
+    .method-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 3px;
+      min-width: 40px; text-align: center; flex-shrink: 0;
+    }
+
+    .get    { background: #064e3b; color: #6ee7b7; }
+    .post   { background: #1e3a5f; color: #93c5fd; }
+    .patch  { background: #451a03; color: #fdba74; }
+    .delete { background: #4c0519; color: #fda4af; }
+
+    main {
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .panel {
+      display: none; flex-direction: column; flex: 1; overflow: hidden;
+    }
+    .panel.active { display: flex; }
+
+    .panel-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid #2d3148;
+      background: #1a1d27;
+    }
+
+    .panel-title {
+      font-size: 16px; font-weight: 600; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .panel-desc { font-size: 13px; color: #64748b; }
+
+    .panel-body {
+      display: grid; grid-template-columns: 1fr 1fr;
+      flex: 1; overflow: hidden;
+    }
+
+    .request-side, .response-side {
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .request-side { border-right: 1px solid #2d3148; }
+
+    .side-label {
+      padding: 10px 16px; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .06em;
+      color: #475569; border-bottom: 1px solid #2d3148;
+      background: #13151f; flex-shrink: 0;
+    }
+
+    .form-area {
+      padding: 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px;
+    }
+
+    label { font-size: 12px; font-weight: 500; color: #94a3b8; display: block; margin-bottom: 5px; }
+
+    input[type="text"], select, textarea {
+      width: 100%; background: #0f1117; border: 1px solid #2d3148;
+      color: #e2e8f0; border-radius: 6px; padding: 8px 10px; font-size: 13px;
+      font-family: inherit; outline: none; transition: border-color .15s;
+    }
+
+    input[type="text"]:focus, select:focus, textarea:focus {
+      border-color: #7c3aed;
+    }
+
+    textarea { resize: vertical; min-height: 120px; font-family: "SF Mono", Monaco, monospace; font-size: 12px; }
+
+    select option { background: #1a1d27; }
+
+    .btn {
+      padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: none; transition: all .15s;
+    }
+
+    .btn-primary { background: #7c3aed; color: #fff; }
+    .btn-primary:hover { background: #6d28d9; }
+    .btn-primary:disabled { background: #4c1d95; color: #6d28d9; cursor: not-allowed; }
+
+    .btn-danger { background: #be123c; color: #fff; }
+    .btn-danger:hover { background: #9f1239; }
+
+    .btn-secondary { background: #1e2130; color: #94a3b8; border: 1px solid #2d3148; }
+    .btn-secondary:hover { background: #2d3148; color: #e2e8f0; }
+
+    .response-area {
+      flex: 1; overflow-y: auto; padding: 16px;
+    }
+
+    pre {
+      background: #0a0c14; border: 1px solid #2d3148; border-radius: 6px;
+      padding: 14px; font-size: 12px; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word; color: #94a3b8;
+      font-family: "SF Mono", Monaco, "Courier New", monospace;
+    }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .status-ok   { background: #064e3b; color: #6ee7b7; }
+    .status-err  { background: #4c0519; color: #fda4af; }
+    .status-info { background: #1e3a5f; color: #93c5fd; }
+
+    .records-table-wrap { padding: 16px; overflow: auto; flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #13151f; padding: 9px 12px; text-align: left;
+      font-size: 11px; font-weight: 600; color: #64748b; border-bottom: 1px solid #2d3148; }
+    td { padding: 9px 12px; border-bottom: 1px solid #1e2130; color: #94a3b8; vertical-align: top; }
+    tr:hover td { background: #13151f; }
+
+    .record-id { font-family: monospace; font-size: 11px; color: #64748b; }
+    .truncate { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .action-btn {
+      padding: 4px 8px; font-size: 11px; border-radius: 4px;
+      cursor: pointer; border: none; margin-right: 4px;
+    }
+
+    .action-view   { background: #1e3a5f; color: #93c5fd; }
+    .action-delete { background: #4c0519; color: #fda4af; }
+    .action-btn:hover { opacity: .8; }
+
+    .query-params { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+    .query-params > div { flex: 1; min-width: 100px; }
+
+    .tabs {
+      display: flex; gap: 2px; padding: 0 16px;
+      border-bottom: 1px solid #2d3148; background: #13151f; flex-shrink: 0;
+    }
+
+    .tab {
+      padding: 9px 14px; font-size: 12px; font-weight: 500; cursor: pointer;
+      border-bottom: 2px solid transparent; color: #64748b; transition: all .15s;
+    }
+
+    .tab:hover { color: #94a3b8; }
+    .tab.active { color: #c4b5fd; border-bottom-color: #7c3aed; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid #4c1d95; border-top-color: #a78bfa;
+      border-radius: 50%; animation: spin .6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { padding: 32px; text-align: center; color: #475569; font-size: 13px; }
+
+    .file-input-wrap {
+      border: 1px dashed #2d3148; border-radius: 6px; padding: 14px;
+      text-align: center; color: #64748b; font-size: 12px; cursor: pointer;
+      transition: border-color .15s;
+    }
+    .file-input-wrap:hover { border-color: #7c3aed; color: #94a3b8; }
+    .file-input-wrap input { display: none; }
+
+    .hint { font-size: 11px; color: #475569; margin-top: 4px; }
+
+    .full-panel { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PHI De-identification</h1>
+  <span>API Tester</span>
+  <span id="health-dot" style="margin-left:auto;font-size:12px;color:#475569">● checking…</span>
+</header>
+
+<div class="layout">
+  <nav>
+    <div class="nav-section">Records</div>
+    <div class="nav-item active" data-panel="list-records">
+      <span class="method-badge get">GET</span>/records
+    </div>
+    <div class="nav-item" data-panel="get-record">
+      <span class="method-badge get">GET</span>/records/:id
+    </div>
+    <div class="nav-item" data-panel="create-record">
+      <span class="method-badge post">POST</span>/records
+    </div>
+    <div class="nav-item" data-panel="patch-record">
+      <span class="method-badge patch">PATCH</span>/records/:id
+    </div>
+    <div class="nav-item" data-panel="delete-record">
+      <span class="method-badge delete">DELETE</span>/records/:id
+    </div>
+    <div class="nav-section" style="margin-top:8px">Preview</div>
+    <div class="nav-item" data-panel="deidentify">
+      <span class="method-badge post">POST</span>/deidentify
+    </div>
+    <div class="nav-section" style="margin-top:8px">System</div>
+    <div class="nav-item" data-panel="health">
+      <span class="method-badge get">GET</span>/health
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- LIST RECORDS -->
+    <div class="panel active" id="panel-list-records">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge get">GET</span>/records</div>
+        <div class="panel-desc">List all stored de-identified records with optional filtering and pagination.</div>
+      </div>
+      <div class="panel-body" style="flex-direction:column">
+        <div class="form-area" style="flex:0 0 auto;flex-direction:row;flex-wrap:wrap;gap:12px;align-items:flex-end;border-bottom:1px solid #2d3148;">
+          <div style="flex:1;min-width:130px">
+            <label>inputType filter</label>
+            <select id="list-inputType">
+              <option value="">— all —</option>
+              <option>json</option><option>nested_json</option>
+              <option>patient_note</option><option>xml</option>
+              <option>pdf</option><option>docx</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:80px">
+            <label>limit</label>
+            <input type="text" id="list-limit" value="50" />
+          </div>
+          <div style="flex:1;min-width:80px">
+            <label>offset</label>
+            <input type="text" id="list-offset" value="0" />
+          </div>
+          <div>
+            <button class="btn btn-primary" onclick="listRecords()">Fetch</button>
+          </div>
+        </div>
+        <div class="records-table-wrap">
+          <div id="list-result"><div class="empty-state">Press Fetch to load records.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GET RECORD -->
+    <div class="panel" id="panel-get-record">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge get">GET</span>/records/:id</div>
+        <div class="panel-desc">Retrieve a single record by its UUID.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <div>
+              <label>Record ID</label>
+              <input type="text" id="get-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+            </div>
+            <button class="btn btn-primary" onclick="getRecord()">Send</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="get-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE RECORD -->
+    <div class="panel" id="panel-create-record">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge post">POST</span>/records</div>
+        <div class="panel-desc">De-identify a payload and store the result as a new record.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <div>
+              <label>inputType</label>
+              <select id="create-inputType" onchange="onCreateTypeChange()">
+                <option>json</option><option>nested_json</option>
+                <option>patient_note</option><option>xml</option>
+                <option>pdf</option><option>docx</option>
+              </select>
+            </div>
+            <div id="create-text-wrap">
+              <label>payload <span class="hint" id="create-payload-hint">(JSON object)</span></label>
+              <textarea id="create-payload" rows="10" placeholder='{"name":"John Doe","dob":"1990-01-01","note":"Patient John seen on 2024-03-15"}'></textarea>
+            </div>
+            <div id="create-file-wrap" style="display:none">
+              <label>payload (file upload)</label>
+              <div class="file-input-wrap" onclick="document.getElementById('create-file').click()">
+                <input type="file" id="create-file" onchange="onCreateFileChange()" />
+                <span id="create-file-label">Click to select a PDF or DOCX file</span>
+              </div>
+              <div class="hint" id="create-file-hint">File will be base64-encoded automatically.</div>
+            </div>
+            <button class="btn btn-primary" onclick="createRecord()">Send</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="create-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATCH RECORD -->
+    <div class="panel" id="panel-patch-record">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge patch">PATCH</span>/records/:id</div>
+        <div class="panel-desc">Update a record's inputType and/or payload. New payload is de-identified and merged/replaced.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <div>
+              <label>Record ID</label>
+              <input type="text" id="patch-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+            </div>
+            <div>
+              <label>inputType (optional)</label>
+              <select id="patch-inputType">
+                <option value="">— keep existing —</option>
+                <option>json</option><option>nested_json</option>
+                <option>patient_note</option><option>xml</option>
+                <option>pdf</option><option>docx</option>
+              </select>
+            </div>
+            <div>
+              <label>payload (optional)</label>
+              <textarea id="patch-payload" rows="8" placeholder="Leave blank to only change inputType…"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="patchRecord()">Send</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="patch-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE RECORD -->
+    <div class="panel" id="panel-delete-record">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge delete">DELETE</span>/records/:id</div>
+        <div class="panel-desc">Permanently delete a record by its UUID.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <div>
+              <label>Record ID</label>
+              <input type="text" id="delete-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+            </div>
+            <button class="btn btn-danger" onclick="deleteRecord()">Delete</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="delete-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEIDENTIFY (PREVIEW) -->
+    <div class="panel" id="panel-deidentify">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge post">POST</span>/deidentify</div>
+        <div class="panel-desc">Preview de-identification without storing a record.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <div>
+              <label>inputType</label>
+              <select id="deid-inputType" onchange="onDeidTypeChange()">
+                <option>json</option><option>nested_json</option>
+                <option>patient_note</option><option>xml</option>
+                <option>pdf</option><option>docx</option>
+              </select>
+            </div>
+            <div id="deid-text-wrap">
+              <label>payload <span class="hint" id="deid-payload-hint">(JSON object)</span></label>
+              <textarea id="deid-payload" rows="12" placeholder='{"name":"Jane Smith","ssn":"123-45-6789"}'></textarea>
+            </div>
+            <div id="deid-file-wrap" style="display:none">
+              <label>payload (file upload)</label>
+              <div class="file-input-wrap" onclick="document.getElementById('deid-file').click()">
+                <input type="file" id="deid-file" onchange="onDeidFileChange()" />
+                <span id="deid-file-label">Click to select a PDF or DOCX file</span>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="deidentify()">Send</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="deid-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEALTH -->
+    <div class="panel" id="panel-health">
+      <div class="panel-header">
+        <div class="panel-title"><span class="method-badge get">GET</span>/health</div>
+        <div class="panel-desc">Check whether the API server is running.</div>
+      </div>
+      <div class="panel-body">
+        <div class="request-side">
+          <div class="side-label">Request</div>
+          <div class="form-area">
+            <p style="font-size:13px;color:#64748b">No parameters required.</p>
+            <button class="btn btn-primary" onclick="checkHealth()">Send</button>
+          </div>
+        </div>
+        <div class="response-side">
+          <div class="side-label">Response</div>
+          <div class="response-area"><pre id="health-response">—</pre></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── Navigation ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('panel-' + item.dataset.panel).classList.add('active');
+  });
+});
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function showResponse(preId, status, body) {
+  const pre = document.getElementById(preId);
+  const statusClass = status >= 200 && status < 300 ? 'status-ok' : 'status-err';
+  const badge = `<span class="status-badge ${statusClass}">${status}</span>\n`;
+  let text;
+  try { text = JSON.stringify(JSON.parse(body), null, 2); } catch { text = body; }
+  pre.innerHTML = badge + escHtml(text);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function apiFetch(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  return { status: res.status, text };
+}
+
+function tryParseJson(str) {
+  try { return { ok: true, value: JSON.parse(str) }; }
+  catch(e) { return { ok: false, error: e.message }; }
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── Health ────────────────────────────────────────────────────────────────────
+async function checkHealth() {
+  const { status, text } = await apiFetch('GET', '/health');
+  showResponse('health-response', status, text);
+}
+
+async function pollHealth() {
+  try {
+    const res = await fetch('/health');
+    const dot = document.getElementById('health-dot');
+    if (res.ok) { dot.textContent = '● online'; dot.style.color = '#6ee7b7'; }
+    else throw new Error();
+  } catch {
+    const dot = document.getElementById('health-dot');
+    dot.textContent = '● offline'; dot.style.color = '#fda4af';
+  }
+}
+
+pollHealth();
+setInterval(pollHealth, 15000);
+
+// ── List Records ──────────────────────────────────────────────────────────────
+async function listRecords() {
+  const params = new URLSearchParams();
+  const it = document.getElementById('list-inputType').value;
+  const lim = document.getElementById('list-limit').value;
+  const off = document.getElementById('list-offset').value;
+  if (it)  params.set('inputType', it);
+  if (lim) params.set('limit', lim);
+  if (off) params.set('offset', off);
+
+  const { status, text } = await apiFetch('GET', '/records?' + params);
+  const el = document.getElementById('list-result');
+
+  if (status !== 200) {
+    el.innerHTML = `<pre>${escHtml(text)}</pre>`;
+    return;
+  }
+
+  const data = JSON.parse(text);
+  if (!data.records || data.records.length === 0) {
+    el.innerHTML = `<div class="empty-state">No records found. (total: ${data.total})</div>`;
+    return;
+  }
+
+  const rows = data.records.map(r => `
+    <tr>
+      <td class="record-id">${escHtml(r.id)}</td>
+      <td><span class="method-badge ${r.inputType === 'json' || r.inputType === 'nested_json' ? 'get' : r.inputType === 'patient_note' || r.inputType === 'xml' ? 'post' : 'patch'}">${escHtml(r.inputType)}</span></td>
+      <td>${escHtml(r.redactions ?? 0)}</td>
+      <td class="truncate">${escHtml(r.createdAt)}</td>
+      <td>
+        <button class="action-btn action-view" onclick="viewRecord('${escHtml(r.id)}')">View</button>
+        <button class="action-btn action-delete" onclick="deleteFromList('${escHtml(r.id)}')">Delete</button>
+      </td>
+    </tr>`).join('');
+
+  el.innerHTML = `
+    <div style="font-size:12px;color:#64748b;margin-bottom:10px">
+      Showing ${data.records.length} of ${data.total} records (offset ${data.offset})
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Type</th><th>Redactions</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function viewRecord(id) {
+  document.getElementById('get-id').value = id;
+  document.querySelector('[data-panel="get-record"]').click();
+  getRecord();
+}
+
+async function deleteFromList(id) {
+  if (!confirm(`Delete record ${id}?`)) return;
+  const { status } = await apiFetch('DELETE', `/records/${id}`);
+  if (status === 204) listRecords();
+  else alert('Delete failed.');
+}
+
+// ── Get Record ────────────────────────────────────────────────────────────────
+async function getRecord() {
+  const id = document.getElementById('get-id').value.trim();
+  if (!id) return alert('Enter a record ID.');
+  const { status, text } = await apiFetch('GET', `/records/${id}`);
+  showResponse('get-response', status, text);
+}
+
+// ── Create Record ─────────────────────────────────────────────────────────────
+function onCreateTypeChange() {
+  const t = document.getElementById('create-inputType').value;
+  const isBinary = t === 'pdf' || t === 'docx';
+  document.getElementById('create-text-wrap').style.display = isBinary ? 'none' : '';
+  document.getElementById('create-file-wrap').style.display = isBinary ? '' : 'none';
+  const hints = { json: '(JSON object)', nested_json: '(JSON object)', patient_note: '(plain text)', xml: '(XML string)' };
+  document.getElementById('create-payload-hint').textContent = hints[t] || '';
+}
+
+function onCreateFileChange() {
+  const f = document.getElementById('create-file').files[0];
+  document.getElementById('create-file-label').textContent = f ? f.name : 'Click to select a PDF or DOCX file';
+}
+
+async function createRecord() {
+  const inputType = document.getElementById('create-inputType').value;
+  const isBinary = inputType === 'pdf' || inputType === 'docx';
+  let payload;
+
+  if (isBinary) {
+    const file = document.getElementById('create-file').files[0];
+    if (!file) return alert('Select a file.');
+    payload = await fileToBase64(file);
+  } else {
+    const raw = document.getElementById('create-payload').value.trim();
+    if (inputType === 'patient_note' || inputType === 'xml') {
+      payload = raw;
+    } else {
+      const parsed = tryParseJson(raw);
+      if (!parsed.ok) return alert('Invalid JSON: ' + parsed.error);
+      payload = parsed.value;
+    }
+  }
+
+  const { status, text } = await apiFetch('POST', '/records', { inputType, payload });
+  showResponse('create-response', status, text);
+}
+
+// ── Patch Record ──────────────────────────────────────────────────────────────
+async function patchRecord() {
+  const id = document.getElementById('patch-id').value.trim();
+  if (!id) return alert('Enter a record ID.');
+
+  const body = {};
+  const it = document.getElementById('patch-inputType').value;
+  if (it) body.inputType = it;
+
+  const rawPayload = document.getElementById('patch-payload').value.trim();
+  if (rawPayload) {
+    const parsed = tryParseJson(rawPayload);
+    body.payload = parsed.ok ? parsed.value : rawPayload;
+  }
+
+  if (!body.inputType && !body.payload && !rawPayload) {
+    return alert('Provide at least inputType or payload.');
+  }
+
+  const { status, text } = await apiFetch('PATCH', `/records/${id}`, body);
+  showResponse('patch-response', status, text);
+}
+
+// ── Delete Record ─────────────────────────────────────────────────────────────
+async function deleteRecord() {
+  const id = document.getElementById('delete-id').value.trim();
+  if (!id) return alert('Enter a record ID.');
+  if (!confirm(`Permanently delete record ${id}?`)) return;
+  const { status, text } = await apiFetch('DELETE', `/records/${id}`);
+  showResponse('delete-response', status, status === 204 ? '{"message":"Record deleted successfully."}' : text);
+}
+
+// ── De-identify Preview ───────────────────────────────────────────────────────
+function onDeidTypeChange() {
+  const t = document.getElementById('deid-inputType').value;
+  const isBinary = t === 'pdf' || t === 'docx';
+  document.getElementById('deid-text-wrap').style.display = isBinary ? 'none' : '';
+  document.getElementById('deid-file-wrap').style.display = isBinary ? '' : 'none';
+  const hints = { json: '(JSON object)', nested_json: '(JSON object)', patient_note: '(plain text)', xml: '(XML string)' };
+  document.getElementById('deid-payload-hint').textContent = hints[t] || '';
+}
+
+function onDeidFileChange() {
+  const f = document.getElementById('deid-file').files[0];
+  document.getElementById('deid-file-label').textContent = f ? f.name : 'Click to select a PDF or DOCX file';
+}
+
+async function deidentify() {
+  const inputType = document.getElementById('deid-inputType').value;
+  const isBinary = inputType === 'pdf' || inputType === 'docx';
+  let payload;
+
+  if (isBinary) {
+    const file = document.getElementById('deid-file').files[0];
+    if (!file) return alert('Select a file.');
+    payload = await fileToBase64(file);
+  } else {
+    const raw = document.getElementById('deid-payload').value.trim();
+    if (inputType === 'patient_note' || inputType === 'xml') {
+      payload = raw;
+    } else {
+      const parsed = tryParseJson(raw);
+      if (!parsed.ok) return alert('Invalid JSON: ' + parsed.error);
+      payload = parsed.value;
+    }
+  }
+
+  const { status, text } = await apiFetch('POST', '/deidentify', { inputType, payload });
+  showResponse('deid-response', status, text);
+}
+</script>
+</body>
+</html>
